@@ -1,4 +1,53 @@
 
+import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+
+let enginePromise;
+
+async function getEngine() {
+  if (!enginePromise) {
+    enginePromise = CreateMLCEngine(
+      "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+      {
+        initProgressCallback: (progress) => {
+          send.textContent =
+            Math.round(progress.progress * 100) + "%";
+        }
+      }
+    ).catch(error => {
+      enginePromise = null;
+      throw error;
+    });
+  }
+
+  return enginePromise;
+}
+
+async function askJuniper(message) {
+  const engine = await getEngine();
+
+  const response = await engine.chat.completions.create({
+    messages: [
+      {
+        role: "system",
+        content: `You are Juniper, a helpful AI learning assistant.
+        Explain topics clearly and accurately.
+        Create flashcards, Cornell notes, quizzes,
+        summaries and study guides when requested.
+        Be friendly, professional and educational.
+        Admit when you are unsure.`
+      },
+      {
+        role: "user",
+        content: message
+      }
+    ],
+    temperature: 0.7,
+    max_tokens: 1024
+  });
+
+  return response.choices[0].message.content;
+}
+
 const input = document.querySelector("textarea");
 const send = document.querySelector(".send");
 const welcome = document.getElementById("welcome");
