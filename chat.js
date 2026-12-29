@@ -1,56 +1,11 @@
 
-import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
-
-let enginePromise;
-
-async function getEngine() {
-  if (!enginePromise) {
-    enginePromise = CreateMLCEngine(
-      "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
-      {
-        initProgressCallback: (progress) => {
-          send.textContent =
-            Math.round(progress.progress * 100) + "%";
-        }
-      }
-    ).catch(error => {
-      enginePromise = null;
-      throw error;
-    });
-  }
-
-  return enginePromise;
-}
-
-async function askJuniper(message) {
-  const engine = await getEngine();
-
-  const response = await engine.chat.completions.create({
-    messages: [
-      {
-        role: "system",
-        content: `You are Juniper, a helpful AI learning assistant.
-        Explain topics clearly and accurately.
-        Create flashcards, Cornell notes, quizzes,
-        summaries and study guides when requested.
-        Be friendly, professional and educational.
-        Admit when you are unsure.`
-      },
-      {
-        role: "user",
-        content: message
-      }
-    ],
-    temperature: 0.7,
-    max_tokens: 1024
-  });
-
-  return response.choices[0].message.content;
-}
-
 const input = document.querySelector("textarea");
 const send = document.querySelector(".send");
 const welcome = document.getElementById("welcome");
+
+let enginePromise;
+let busy = false;
+let history = [];
 
 const chat = document.createElement("div");
 
@@ -78,35 +33,108 @@ function addMessage(text, role) {
     overflow-wrap: anywhere;
     background: ${role === "user" ? "#292c34" : "transparent"};
     margin-left: ${role === "user" ? "20%" : "0"};
-   send.disabled = true;
-  send.textContent = "...";
+  `;
 
-  try {
-    const reply = await askJuniper(text);
-    addMessage(reply, "assistant");
-  } catch (error) {
-    addMessage("Error: " + error.message, "assistant");
-  } finally {
-    send.disabled = false;
-    send.textContent = "↑";
-  }
+  message.textContent = text;
+  chat.appendChild(message);
   chat.scrollTop = chat.scrollHeight;
+
+  return message;
+}
+
+async function getEngine() {
+  if (!enginePromise) {
+    enginePromise = (async () => {
+      if (!navigator.gpu) {
+        throw new Error("Your browser does not support WebGPU.");
+      }
+
+      const { CreateMLCEngine } = await import(
+        "https://esm.run/@mlc-ai/web-llm"
+      );
+
+      return CreateMLCEngine(
+        "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+        {
+          initProgressCallback: progress => {
+            send.textContent =
+              Math.round(progress.progress * 100) + "%";
+          }
+        }
+      );
+    })().catch(error => {
+      enginePromise = null;
+      throw error;
+    });
+  }
+
+  return enginePromise;
 }
 
 async function sendMessage() {
   const text = input.value.trim();
-  if (!text) return;
 
+  if (!text || busy) return;
+
+  busy = true;
+  send.disabled = true;
   welcome.style.display = "none";
   chat.style.display = "block";
 
   addMessage(text, "user");
   input.value = "";
 
-  addMessage(
-    "Juniper's AI engine is not connected yet.",
-    "assistant"
-  );
+  const reply = addMessage("Loading Juniper...", "assistant");
+
+  try {
+    const engine = await getEngine();
+
+    reply.textContent = "Thinking...";
+    send.textContent = "...";
+
+    const response = await engine.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content: `You are Juniper AI, a friendly educational assistant.
+          Explain topics clearly.
+          Create flashcards, Cornell notes, quizzes,
+          study guides and summaries.
+          Be accurate, safe and helpful.
+          Admit when you are unsure.`
+        },
+        ...history,
+        {
+          role: "user",
+          content: text
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 1024,
+      stream: true
+    });
+
+    let answer = "";
+    reply.textContent = "";
+
+    for await (const chunk of response) {
+      answer += chunk.choices[0]?.delta?.content || "";
+      reply.textContent = answer;
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    history.push(
+      { role: "user", content: text },
+      { role: "assistant", content: answer }
+    );
+
+  } catch (error) {
+    reply.textContent = "Juniper error: " + error.message;
+  } finally {
+    busy = false;
+    send.disabled = false;
+    send.textContent = "↑";
+  }
 }
 
 send.addEventListener("click", sendMessage);
@@ -120,6 +148,9 @@ input.addEventListener("keydown", event => {
 
 document.querySelector("aside button")
   .addEventListener("click", () => {
+    if (busy) return;
+
+    history = [];
     chat.replaceChildren();
     chat.style.display = "none";
     welcome.style.display = "";
