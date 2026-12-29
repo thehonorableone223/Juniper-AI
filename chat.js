@@ -78,10 +78,18 @@ function addMessage(text, role) {
     overflow-wrap: anywhere;
     background: ${role === "user" ? "#292c34" : "transparent"};
     margin-left: ${role === "user" ? "20%" : "0"};
-  `;
+   send.disabled = true;
+  send.textContent = "...";
 
-  message.textContent = text;
-  chat.appendChild(message);
+  try {
+    const reply = await askJuniper(text);
+    addMessage(reply, "assistant");
+  } catch (error) {
+    addMessage("Error: " + error.message, "assistant");
+  } finally {
+    send.disabled = false;
+    send.textContent = "↑";
+  }
   chat.scrollTop = chat.scrollHeight;
 }
 
