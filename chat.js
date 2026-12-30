@@ -117,11 +117,17 @@ async function sendMessage() {
     let answer = "";
     reply.textContent = "";
 
-    for await (const chunk of response) {
+        for await (const chunk of response) {
       answer += chunk.choices[0]?.delta?.content || "";
-      reply.textContent = answer;
-      chat.scrollTop = chat.scrollHeight;
+
+      if (answer.length - reply.textContent.length >= 20) {
+        reply.textContent = answer;
+        chat.scrollTop = chat.scrollHeight;
+      }
     }
+
+    reply.textContent = answer;
+    chat.scrollTop = chat.scrollHeight;
 
     history.push(
       { role: "user", content: text },
