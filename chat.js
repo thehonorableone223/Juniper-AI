@@ -55,8 +55,7 @@ async function getEngine() {
       );
 
       return CreateMLCEngine(
-        "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
-        {
+        "Llama-3.2-1B-Instruct-q4f16_1-MLC"
           initProgressCallback: progress => {
             send.textContent =
               Math.round(progress.progress * 100) + "%";
