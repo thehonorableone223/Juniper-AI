@@ -6,7 +6,7 @@ const welcome = document.getElementById("welcome");
 let enginePromise;
 let busy = false;
 let history = JSON.parse(localStorage.getItem("juniperHistory") || "[]");
-localStorage.removeItem("juniperHistory");
+
 
 const chat = document.createElement("div");
 
