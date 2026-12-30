@@ -143,7 +143,14 @@ localStorage.setItem("juniperHistory", JSON.stringify(history));
   }
 }
 
-send.addEventListener("click", sendMessage);
+if (history.length > 0) {
+  welcome.style.display = "none";
+  chat.style.display = "block";
+
+  history.forEach(message => {
+    addMessage(message.content, message.role);
+  });
+}
 
 input.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey) {
