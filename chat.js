@@ -110,7 +110,7 @@ async function sendMessage() {
         }
       ],
       temperature: 0.7,
-      max_tokens: 1024,
+      max_tokens: 256,
       stream: true
     });
 
