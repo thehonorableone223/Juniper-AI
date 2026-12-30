@@ -6,6 +6,7 @@ const welcome = document.getElementById("welcome");
 let enginePromise;
 let busy = false;
 let history = JSON.parse(localStorage.getItem("juniperHistory") || "[]");
+localStorage.removeItem("juniperHistory");
 
 const chat = document.createElement("div");
 
@@ -133,7 +134,7 @@ async function sendMessage() {
       { role: "user", content: text },
       { role: "assistant", content: answer }
     );
-
+localStorage.setItem("juniperHistory", JSON.stringify(history));
   } catch (error) {
     reply.textContent = "Juniper error: " + error.message;
   } finally {
@@ -157,6 +158,7 @@ document.querySelector("aside button")
     if (busy) return;
 
     history = [];
+    localStorage.removeItem("juniperHistory");
     chat.replaceChildren();
     chat.style.display = "none";
     welcome.style.display = "";
